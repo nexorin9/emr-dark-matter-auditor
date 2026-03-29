@@ -165,6 +165,34 @@ function generateSeverityDistribution(anomalies: AnomalyResult[]): { categories:
 }
 
 /**
+ * 从日志数据中提取所有科室
+ */
+function extractDepartments(logs: AuditLog[]): string[] {
+  const depts = new Set<string>();
+  for (const log of logs) {
+    if (log.record_dept) {
+      depts.add(log.record_dept);
+    }
+  }
+  return Array.from(depts).sort();
+}
+
+/**
+ * 从日志数据中提取时间范围
+ */
+function extractTimeRange(logs: AuditLog[]): { min: string; max: string } {
+  if (logs.length === 0) {
+    const now = new Date().toISOString().split('T')[0];
+    return { min: now, max: now };
+  }
+  const timestamps = logs.map(l => l.timestamp).sort();
+  return {
+    min: timestamps[0].split('T')[0],
+    max: timestamps[timestamps.length - 1].split('T')[0],
+  };
+}
+
+/**
  * 生成修改内容长度变化分布（暗物质的一种可视化）
  */
 function generateValueLengthDistribution(logs: AuditLog[]): { categories: string[]; beforeValues: number[]; afterValues: number[] } {
@@ -190,6 +218,8 @@ function generateValueLengthDistribution(logs: AuditLog[]): { categories: string
  * 生成完整 HTML 报告
  */
 export function generateHtmlReport(report: AnalysisReport, logs: AuditLog[]): string {
+  const departments = extractDepartments(logs);
+  const timeRange = extractTimeRange(logs);
   const heatmapData = generateHeatmapData(logs);
   const operatorRankingData = generateOperatorRankingData(report.anomalies);
   const sensitiveTimelineData = generateSensitiveFieldTimeline(logs);
@@ -223,12 +253,12 @@ export function generateHtmlReport(report: AnalysisReport, logs: AuditLog[]): st
     }
     .header {
       text-align: center;
-      padding: 40px 0;
+      padding: 30px 0;
       border-bottom: 1px solid rgba(255,255,255,0.1);
-      margin-bottom: 30px;
+      margin-bottom: 20px;
     }
     .header h1 {
-      font-size: 36px;
+      font-size: 32px;
       font-weight: 600;
       background: linear-gradient(135deg, #00d4ff, #7c3aed);
       -webkit-background-clip: text;
@@ -240,108 +270,296 @@ export function generateHtmlReport(report: AnalysisReport, logs: AuditLog[]): st
       color: rgba(255,255,255,0.6);
       font-size: 14px;
     }
+    /* 筛选器区域 */
+    .filter-section {
+      background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 100%);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-end;
+    }
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .filter-group label {
+      font-size: 12px;
+      color: rgba(255,255,255,0.6);
+      font-weight: 500;
+    }
+    .filter-group select,
+    .filter-group input {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #fff;
+      font-size: 14px;
+      min-width: 160px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .filter-group select:focus,
+    .filter-group input:focus {
+      border-color: #00d4ff;
+      box-shadow: 0 0 0 3px rgba(0,212,255,0.15);
+    }
+    .filter-group input[type="date"] {
+      min-width: 140px;
+    }
+    .filter-group select option {
+      background: #1a1f4e;
+      color: #fff;
+    }
+    .filter-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #00d4ff, #0099cc);
+      color: #0a0e27;
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,212,255,0.3);
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.15);
+    }
+    .btn-export {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6);
+      color: #fff;
+    }
+    .btn-export:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(124,58,237,0.3);
+    }
+    .filter-stats {
+      font-size: 13px;
+      color: rgba(255,255,255,0.5);
+      margin-left: auto;
+    }
+    .filter-stats strong {
+      color: #00d4ff;
+    }
+    /* 统计卡片网格 */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 20px;
-      margin-bottom: 30px;
+      gap: 16px;
+      margin-bottom: 24px;
     }
     .stat-card {
       background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
-      border-radius: 16px;
-      padding: 24px;
+      border-radius: 12px;
+      padding: 20px;
       border: 1px solid rgba(255,255,255,0.1);
     }
     .stat-card .label {
       color: rgba(255,255,255,0.6);
-      font-size: 14px;
-      margin-bottom: 8px;
+      font-size: 13px;
+      margin-bottom: 6px;
     }
     .stat-card .value {
-      font-size: 32px;
+      font-size: 28px;
       font-weight: 600;
       color: #00d4ff;
     }
     .stat-card .sub {
       color: rgba(255,255,255,0.4);
-      font-size: 12px;
+      font-size: 11px;
       margin-top: 4px;
     }
     .stat-card.alert .value { color: #ff6b6b; }
     .stat-card.warning .value { color: #feca57; }
+    /* 图表网格 */
     .chart-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 20px;
-      margin-bottom: 30px;
+      gap: 16px;
+      margin-bottom: 24px;
     }
     .chart-grid.full-width { grid-template-columns: 1fr; }
     .chart-card {
       background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 12px;
+      padding: 16px;
       border: 1px solid rgba(255,255,255,0.1);
     }
     .chart-card h3 {
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 500;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       color: rgba(255,255,255,0.9);
-    }
-    .chart { width: 100%; height: 350px; }
-    .chart.full { height: 400px; }
-    .anomaly-list {
-      background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
-      border-radius: 16px;
-      padding: 24px;
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    .anomaly-list h3 {
-      font-size: 16px;
-      font-weight: 500;
-      margin-bottom: 16px;
-    }
-    .anomaly-item {
-      padding: 12px 16px;
-      margin-bottom: 8px;
-      border-radius: 8px;
-      background: rgba(255,255,255,0.05);
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
-    .anomaly-item .severity {
+    .chart-card h3 .icon {
+      font-size: 16px;
+    }
+    .chart { width: 100%; height: 300px; }
+    .chart.full { height: 350px; }
+    /* 异常列表 */
+    .anomaly-list {
+      background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .anomaly-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .anomaly-list h3 {
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .anomaly-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .anomaly-table th,
+    .anomaly-table td {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .anomaly-table th {
+      color: rgba(255,255,255,0.5);
+      font-weight: 500;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .anomaly-table tr:hover td {
+      background: rgba(255,255,255,0.03);
+    }
+    .anomaly-table .severity-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
+      display: inline-block;
     }
-    .anomaly-item .severity.critical { background: #ff4757; box-shadow: 0 0 8px #ff4757; }
-    .anomaly-item .severity.high { background: #ff6b6b; }
-    .anomaly-item .severity.medium { background: #feca57; }
-    .anomaly-item .severity.low { background: #26de81; }
-    .anomaly-item .content { flex: 1; }
-    .anomaly-item .type {
-      font-size: 12px;
-      color: rgba(255,255,255,0.5);
-      margin-bottom: 4px;
-    }
-    .anomaly-item .desc { font-size: 14px; color: rgba(255,255,255,0.9); }
-    .anomaly-item .score {
-      font-size: 12px;
-      padding: 4px 8px;
+    .anomaly-table .severity-dot.critical { background: #ff4757; box-shadow: 0 0 6px #ff4757; }
+    .anomaly-table .severity-dot.high { background: #ff6b6b; }
+    .anomaly-table .severity-dot.medium { background: #feca57; }
+    .anomaly-table .severity-dot.low { background: #26de81; }
+    .severity-badge {
+      font-size: 11px;
+      padding: 3px 8px;
       border-radius: 4px;
-      background: rgba(255,255,255,0.1);
+      font-weight: 500;
     }
+    .severity-badge.critical { background: rgba(255,71,87,0.2); color: #ff4757; }
+    .severity-badge.high { background: rgba(255,107,107,0.2); color: #ff6b6b; }
+    .severity-badge.medium { background: rgba(254,202,87,0.2); color: #feca57; }
+    .severity-badge.low { background: rgba(38,222,129,0.2); color: #26de81; }
+    .score-bar {
+      width: 60px;
+      height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 3px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    .score-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #00d4ff, #7c3aed);
+    }
+    /* 分页 */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .pagination button {
+      padding: 8px 14px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 6px;
+      color: rgba(255,255,255,0.7);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .pagination button:hover:not(:disabled) {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+    }
+    .pagination button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .pagination .page-info {
+      font-size: 13px;
+      color: rgba(255,255,255,0.5);
+      padding: 0 12px;
+    }
+    /* 页脚 */
     .footer {
       text-align: center;
-      padding: 30px 0;
+      padding: 24px 0;
       color: rgba(255,255,255,0.4);
       font-size: 12px;
       border-top: 1px solid rgba(255,255,255,0.1);
-      margin-top: 30px;
+      margin-top: 24px;
     }
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: rgba(255,255,255,0.4);
+    }
+    .empty-state .icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+    /* 隐藏类 */
+    .hidden { display: none !important; }
+    /* 响应式 */
     @media (max-width: 768px) {
       .chart-grid { grid-template-columns: 1fr; }
+      .filter-row { flex-direction: column; align-items: stretch; }
+      .filter-group select, .filter-group input { min-width: 100%; }
+      .filter-stats { margin-left: 0; margin-top: 10px; }
+      .anomaly-table { font-size: 12px; }
+      .anomaly-table th, .anomaly-table td { padding: 8px 6px; }
     }
   </style>
 </head>
@@ -352,6 +570,45 @@ export function generateHtmlReport(report: AnalysisReport, logs: AuditLog[]): st
       <div class="subtitle">生成时间: ${new Date(report.generated_at).toLocaleString('zh-CN')}</div>
     </div>
 
+    <!-- 筛选器区域 -->
+    <div class="filter-section">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>科室筛选</label>
+          <select id="deptFilter">
+            <option value="">全部科室</option>
+            ${departments.map(d => `<option value="${d}">${d}</option>`).join('')}
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>开始日期</label>
+          <input type="date" id="startDate" value="${timeRange.min}" min="${timeRange.min}" max="${timeRange.max}">
+        </div>
+        <div class="filter-group">
+          <label>结束日期</label>
+          <input type="date" id="endDate" value="${timeRange.max}" min="${timeRange.min}" max="${timeRange.max}">
+        </div>
+        <div class="filter-group">
+          <label>严重程度</label>
+          <select id="severityFilter">
+            <option value="">全部</option>
+            <option value="critical">严重</option>
+            <option value="high">高风险</option>
+            <option value="medium">中风险</option>
+            <option value="low">低风险</option>
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn-primary" id="applyFilter">应用筛选</button>
+          <button class="btn btn-secondary" id="resetFilter">重置</button>
+          <button class="btn btn-export" id="exportCsv">导出异常CSV</button>
+        </div>
+        <div class="filter-stats">
+          当前显示: <strong id="filteredCount">${anomalyCount}</strong> / ${anomalyCount} 条异常
+        </div>
+      </div>
+    </div>
+
     <div class="stats-grid">
       <div class="stat-card">
         <div class="label">总修改记录</div>
@@ -360,7 +617,7 @@ export function generateHtmlReport(report: AnalysisReport, logs: AuditLog[]): st
       </div>
       <div class="stat-card alert">
         <div class="label">检测到异常</div>
-        <div class="value">${anomalyCount}</div>
+        <div class="value" id="statAnomalyCount">${anomalyCount}</div>
         <div class="sub">高风险异常 ${highRiskCount} 个</div>
       </div>
       <div class="stat-card warning">
@@ -415,21 +672,37 @@ export function generateHtmlReport(report: AnalysisReport, logs: AuditLog[]): st
       </div>
     </div>
 
-    ${report.anomalies.length > 0 ? `
-    <div class="anomaly-list">
-      <h3>异常详情列表（显示前 20 条）</h3>
-      ${report.anomalies.slice(0, 20).map(a => `
-        <div class="anomaly-item">
-          <div class="severity ${a.severity}"></div>
-          <div class="content">
-            <div class="type">${a.type.replace('_', ' ')} ${a.operator_id ? `• 操作者: ${a.operator_id}` : ''}</div>
-            <div class="desc">${a.description}</div>
-          </div>
-          <div class="score">${(a.score * 100).toFixed(0)}%</div>
-        </div>
-      `).join('')}
+    <div class="anomaly-list" id="anomalyListSection">
+      <div class="anomaly-list-header">
+        <h3>异常详情列表</h3>
+      </div>
+      <div id="anomalyTableContainer">
+        <table class="anomaly-table" id="anomalyTable">
+          <thead>
+            <tr>
+              <th>严重程度</th>
+              <th>异常类型</th>
+              <th>操作者</th>
+              <th>病历ID</th>
+              <th>字段</th>
+              <th>描述</th>
+              <th>异常分数</th>
+            </tr>
+          </thead>
+          <tbody id="anomalyTableBody">
+          </tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="icon">🔍</div>
+        <div>暂无符合条件的异常记录</div>
+      </div>
+      <div class="pagination" id="pagination">
+        <button id="prevPage" disabled>上一页</button>
+        <span class="page-info" id="pageInfo">第 1 / 1 页</span>
+        <button id="nextPage" disabled>下一页</button>
+      </div>
     </div>
-    ` : ''}
 
     <div class="footer">
       病历暗物质审计器 EMR Dark Matter Auditor v1.0.0<br>
@@ -438,6 +711,13 @@ export function generateHtmlReport(report: AnalysisReport, logs: AuditLog[]): st
   </div>
 
   <script>
+    // 原始数据（用于筛选）
+    const allAnomalies = ${JSON.stringify(report.anomalies)};
+    const allLogs = ${JSON.stringify(logs)};
+    const pageSize = 20;
+    let currentPage = 1;
+    let filteredAnomalies = [...allAnomalies];
+
     // 注册 ECharts 主题
     echarts.registerTheme('dark', {
       backgroundColor: 'transparent',
@@ -631,6 +911,174 @@ export function generateHtmlReport(report: AnalysisReport, logs: AuditLog[]): st
       valueLengthChart.resize();
       valueCompareChart.resize();
     });
+
+    // ========== 筛选、分页、导出功能 ==========
+
+    // 类型名称映射
+    const typeNames = {
+      time_anomaly: '时间异常',
+      operator_anomaly: '操作者异常',
+      field_anomaly: '字段异常',
+      entropy_anomaly: '熵值异常',
+    };
+
+    // 渲染异常表格
+    function renderAnomalyTable(page) {
+      const tbody = document.getElementById('anomalyTableBody');
+      const emptyState = document.getElementById('emptyState');
+      const tableContainer = document.getElementById('anomalyTableContainer');
+      const pagination = document.getElementById('pagination');
+      const filteredCount = document.getElementById('filteredCount');
+      const statAnomalyCount = document.getElementById('statAnomalyCount');
+      const pageInfo = document.getElementById('pageInfo');
+      const prevBtn = document.getElementById('prevPage');
+      const nextBtn = document.getElementById('nextPage');
+
+      if (filteredAnomalies.length === 0) {
+        tableContainer.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        pagination.classList.add('hidden');
+        filteredCount.textContent = '0';
+        statAnomalyCount.textContent = '0';
+        return;
+      }
+
+      tableContainer.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+      pagination.classList.remove('hidden');
+
+      const totalPages = Math.ceil(filteredAnomalies.length / pageSize);
+      const start = (page - 1) * pageSize;
+      const end = start + pageSize;
+      const pageData = filteredAnomalies.slice(start, end);
+
+      filteredCount.textContent = filteredAnomalies.length;
+      statAnomalyCount.textContent = filteredAnomalies.length;
+      pageInfo.textContent = \`第 \${page} / \${totalPages} 页\`;
+
+      prevBtn.disabled = page <= 1;
+      nextBtn.disabled = page >= totalPages;
+
+      tbody.innerHTML = pageData.map(a => \`
+        <tr>
+          <td><span class="severity-dot \${a.severity}"></span> <span class="severity-badge \${a.severity}">\${a.severity === 'critical' ? '严重' : a.severity === 'high' ? '高' : a.severity === 'medium' ? '中' : '低'}</span></td>
+          <td>\${typeNames[a.type] || a.type}</td>
+          <td>\${a.operator_id || '-'}</td>
+          <td>\${a.record_id || '-'}</td>
+          <td>\${a.field_name || '-'}</td>
+          <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="\${a.description}">\${a.description}</td>
+          <td>
+            <div class="score-bar"><div class="score-bar-fill" style="width: \${(a.score * 100).toFixed(0)}%"></div></div>
+            \${(a.score * 100).toFixed(0)}%
+          </td>
+        </tr>
+      \`).join('');
+    }
+
+    // 应用筛选
+    function applyFilter() {
+      const deptFilter = document.getElementById('deptFilter').value;
+      const startDate = document.getElementById('startDate').value;
+      const endDate = document.getElementById('endDate').value;
+      const severityFilter = document.getElementById('severityFilter').value;
+
+      filteredAnomalies = allAnomalies.filter(a => {
+        // 科室筛选（通过关联的日志记录筛选）
+        if (deptFilter) {
+          const hasDeptMatch = allLogs.some(log =>
+            log.record_dept === deptFilter &&
+            (a.record_id ? log.record_id === a.record_id : true) &&
+            (a.operator_id ? log.operator_id === a.operator_id : true)
+          );
+          if (!hasDeptMatch) return false;
+        }
+
+        // 时间筛选
+        if (startDate && a.timestamp) {
+          const ts = a.timestamp.split('T')[0];
+          if (ts < startDate) return false;
+        }
+        if (endDate && a.timestamp) {
+          const ts = a.timestamp.split('T')[0];
+          if (ts > endDate) return false;
+        }
+
+        // 严重程度筛选
+        if (severityFilter && a.severity !== severityFilter) return false;
+
+        return true;
+      });
+
+      currentPage = 1;
+      renderAnomalyTable(currentPage);
+    }
+
+    // 重置筛选
+    function resetFilter() {
+      document.getElementById('deptFilter').value = '';
+      document.getElementById('startDate').value = '${timeRange.min}';
+      document.getElementById('endDate').value = '${timeRange.max}';
+      document.getElementById('severityFilter').value = '';
+      filteredAnomalies = [...allAnomalies];
+      currentPage = 1;
+      renderAnomalyTable(currentPage);
+    }
+
+    // 导出CSV
+    function exportCsv() {
+      if (filteredAnomalies.length === 0) {
+        alert('没有可导出的异常记录');
+        return;
+      }
+
+      const headers = ['严重程度', '异常类型', '操作者ID', '病历ID', '字段名', '描述', '异常分数', '时间戳'];
+      const rows = filteredAnomalies.map(a => [
+        a.severity === 'critical' ? '严重' : a.severity === 'high' ? '高风险' : a.severity === 'medium' ? '中风险' : '低风险',
+        typeNames[a.type] || a.type,
+        a.operator_id || '',
+        a.record_id || '',
+        a.field_name || '',
+        a.description.replace(/"/g, '""'),
+        (a.score * 100).toFixed(2) + '%',
+        a.timestamp || ''
+      ]);
+
+      const csvContent = [headers, ...rows]
+        .map(row => row.map(cell => \`"\${cell}"\`).join(','))
+        .join('\\n');
+
+      const BOM = '\\uFEFF';
+      const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = \`异常记录_\${new Date().toISOString().split('T')[0]}.csv\`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    // 事件绑定
+    document.getElementById('applyFilter').addEventListener('click', applyFilter);
+    document.getElementById('resetFilter').addEventListener('click', resetFilter);
+    document.getElementById('exportCsv').addEventListener('click', exportCsv);
+    document.getElementById('prevPage').addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderAnomalyTable(currentPage);
+      }
+    });
+    document.getElementById('nextPage').addEventListener('click', () => {
+      const totalPages = Math.ceil(filteredAnomalies.length / pageSize);
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderAnomalyTable(currentPage);
+      }
+    });
+
+    // 初始渲染
+    renderAnomalyTable(currentPage);
   </script>
 </body>
 </html>`;

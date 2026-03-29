@@ -11,7 +11,7 @@
     "build": "tsc",
     "start": "tsx src/index.ts",
     "analyze": "tsx src/index.ts",
-    "generate-mock": "tsx data/generateMockData.ts",
+    "generate-mock": "tsx scripts/generate-mock-data.ts",
     "test": "echo \"No tests yet\"",
     "lint": "echo \"No linter configured\""
   },
