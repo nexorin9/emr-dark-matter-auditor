@@ -39,6 +39,36 @@ npm install
 - **内存**: 建议 4GB 以上
 - **磁盘空间**: 200MB（不含分析数据）
 
+## 配置
+
+本项目支持通过环境变量或 `.env` 文件进行配置。
+
+### 快速配置
+
+1. 复制 `.env.example` 为 `.env`：
+```bash
+cp .env.example .env
+```
+
+2. 编辑 `.env` 文件，填入实际值
+
+### 配置项说明
+
+| 配置项 | 说明 | 默认值 |
+|--------|------|--------|
+| `HOLIDAY_FILE` | 自定义节假日数据文件路径（JSON 格式） | 内置 2024 年法定节假日 |
+| `OUTPUT_DIR` | 分析结果输出目录 | `./output` |
+| `SENSITIVE_FIELDS_FILE` | 敏感字段列表文件路径 | 内置敏感字段列表 |
+
+### 未来扩展项（预留）
+
+| 配置项 | 说明 |
+|--------|------|
+| `API_KEY` | 外部 API 密钥（用于 LLM 辅助分析） |
+| `API_ENDPOINT` | 外部 API 端点地址 |
+| `LOG_LEVEL` | 日志级别（debug/info/warn/error） |
+| `MAX_CONCURRENCY` | 最大并发分析数 |
+
 ## 使用方法
 
 ### 基本用法

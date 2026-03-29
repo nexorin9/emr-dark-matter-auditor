@@ -3,23 +3,14 @@
  * 检测修改频率异常、代写风险、操作者与科室关联异常
  */
 
-import { AuditLog, AnomalyResult, OperatorAnomalyResult, AnomalySeverity } from '../types/audit.js';
+import { AuditLog, AnomalyResult, OperatorAnomalyResult } from '../types/audit.js';
+import { calculateSeverity } from '../utils/severity.js';
 
 /**
  * 默认配置
  */
 const DEFAULT_MAX_DAILY_MODIFICATIONS = 50;
 const DEFAULT_GHOST_WRITE_THRESHOLD = 0.3;
-
-/**
- * 根据异常分数计算严重程度
- */
-function calculateSeverity(score: number): AnomalySeverity {
-  if (score >= 0.8) return 'critical';
-  if (score >= 0.6) return 'high';
-  if (score >= 0.4) return 'medium';
-  return 'low';
-}
 
 /**
  * 获取日期部分（YYYY-MM-DD）

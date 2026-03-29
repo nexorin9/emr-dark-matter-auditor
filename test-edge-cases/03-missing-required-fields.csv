@@ -1,5 +1,0 @@
-timestamp,operator_id,record_id,field_name,action_type,before_value,after_value,record_dept
-2024-01-15T10:30:00Z,OP001,REC001,diagnosis,update,高血压,糖尿病,内科
-2024-01-15T11:00:00Z,OP002,,REC002,medication,delete,,心内科
-2024-01-15T12:00:00Z,OP003,REC003,,update,old,new,外科
-2024-01-15T13:00:00Z,OP004,REC004,diagnosis,invalid_action,old,new,内科

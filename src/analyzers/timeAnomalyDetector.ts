@@ -3,7 +3,15 @@
  * 检测非工作时间修改、周末/节假日修改、时间间隔异常等
  */
 
-import { AuditLog, AnomalyResult, TimeAnomalyResult, AnomalySeverity } from '../types/audit.js';
+import { AuditLog, AnomalyResult, TimeAnomalyResult } from '../types/audit.js';
+import { calculateSeverity } from '../utils/severity.js';
+import {
+  getHourFromTimestamp,
+  getDateFromTimestamp,
+  getIntervalMinutes,
+  isWorkingHours,
+  isWeekend,
+} from '../utils/datetime.js';
 
 /**
  * 默认非工作时间：22:00 - 06:00
@@ -26,75 +34,12 @@ const HOLIDAYS_2024 = [
 ];
 
 /**
- * 判断是否为工作时间
- * @param hour 小时 (0-23)
- * @param offHoursStart 非工作时间开始
- * @param offHoursEnd 非工作时间结束
- */
-export function isWorkingHours(
-  hour: number,
-  offHoursStart: number = DEFAULT_OFF_HOURS_START,
-  offHoursEnd: number = DEFAULT_OFF_HOURS_END
-): boolean {
-  // 如果非工作时间跨越午夜
-  if (offHoursStart > offHoursEnd) {
-    return hour < offHoursEnd || hour >= offHoursStart;
-  }
-  // 如果非工作时间在同一天内
-  return hour >= offHoursEnd && hour < offHoursStart;
-}
-
-/**
- * 判断是否为周末
- * @param dateStr ISO日期字符串
- */
-export function isWeekend(dateStr: string): boolean {
-  const date = new Date(dateStr);
-  const day = date.getDay();
-  return day === 0 || day === 6; // 0 = 周日, 6 = 周六
-}
-
-/**
  * 判断是否为节假日
  * @param dateStr ISO日期字符串 (YYYY-MM-DD)
  */
 export function isHoliday(dateStr: string): boolean {
   const date = dateStr.split('T')[0]; // 取日期部分
   return HOLIDAYS_2024.includes(date);
-}
-
-/**
- * 从时间戳中提取小时
- */
-function getHourFromTimestamp(timestamp: string): number {
-  const date = new Date(timestamp);
-  return date.getHours();
-}
-
-/**
- * 从时间戳中提取日期部分
- */
-function getDateFromTimestamp(timestamp: string): string {
-  return timestamp.split('T')[0];
-}
-
-/**
- * 计算两次修改之间的时间间隔（分钟）
- */
-function getIntervalMinutes(t1: string, t2: string): number {
-  const date1 = new Date(t1).getTime();
-  const date2 = new Date(t2).getTime();
-  return Math.abs(date1 - date2) / (1000 * 60);
-}
-
-/**
- * 根据异常分数计算严重程度
- */
-function calculateSeverity(score: number): AnomalySeverity {
-  if (score >= 0.8) return 'critical';
-  if (score >= 0.6) return 'high';
-  if (score >= 0.4) return 'medium';
-  return 'low';
 }
 
 /**
