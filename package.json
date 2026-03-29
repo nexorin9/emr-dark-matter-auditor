@@ -1,0 +1,39 @@
+{
+  "name": "emr-dark-matter-auditor",
+  "version": "1.0.0",
+  "description": "病历暗物质审计器 - 分析病历修改日志中的\"暗物质\"（被删除、修改、覆盖的内容模式），通过时间、操作者、字段多维度异常检测，识别可疑修改行为",
+  "main": "dist/index.js",
+  "type": "module",
+  "bin": {
+    "emr-audit": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "tsx src/index.ts",
+    "analyze": "tsx src/index.ts",
+    "generate-mock": "tsx data/generateMockData.ts",
+    "test": "echo \"No tests yet\"",
+    "lint": "echo \"No linter configured\""
+  },
+  "keywords": [
+    "emr",
+    "audit",
+    "medical-records",
+    "anomaly-detection",
+    "healthcare"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "echarts": "^5.4.3",
+    "csv-parse": "^5.5.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
