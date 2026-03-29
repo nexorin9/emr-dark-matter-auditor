@@ -337,12 +337,14 @@ function detectOperatorNightModificationAnomaly(logs: AuditLog[]): TimeAnomalyRe
  * @param logs 审计日志数组
  * @param offHoursStart 非工作时间开始（默认22）
  * @param offHoursEnd 非工作时间结束（默认6）
+ * @param verbose 是否输出详细日志
  * @returns 异常结果数组
  */
 export function analyzeTimeAnomalies(
   logs: AuditLog[],
   offHoursStart: number = DEFAULT_OFF_HOURS_START,
-  offHoursEnd: number = DEFAULT_OFF_HOURS_END
+  offHoursEnd: number = DEFAULT_OFF_HOURS_END,
+  verbose: boolean = false
 ): AnomalyResult[] {
   const results: AnomalyResult[] = [];
 
@@ -350,17 +352,38 @@ export function analyzeTimeAnomalies(
     return results;
   }
 
+  if (verbose) {
+    console.error('[TimeAnomalyDetector] 开始时间维度异常检测...');
+    console.error(`[TimeAnomalyDetector] 非工作时间设置: ${offHoursStart}:00 - ${offHoursEnd}:00`);
+  }
+
   // 1. 非工作时间修改异常
+  if (verbose) {
+    console.error('[TimeAnomalyDetector] 检测非工作时间修改异常...');
+  }
   results.push(...detectOffHoursAnomaly(logs, offHoursStart, offHoursEnd));
 
   // 2. 周末/节假日修改异常
+  if (verbose) {
+    console.error('[TimeAnomalyDetector] 检测周末/节假日修改异常...');
+  }
   results.push(...detectWeekendHolidayAnomaly(logs));
 
   // 3. 时间间隔异常
+  if (verbose) {
+    console.error('[TimeAnomalyDetector] 检测修改时间间隔异常...');
+  }
   results.push(...detectIntervalAnomaly(logs));
 
   // 4. 单个操作者夜间修改异常
+  if (verbose) {
+    console.error('[TimeAnomalyDetector] 检测单个操作者夜间修改异常...');
+  }
   results.push(...detectOperatorNightModificationAnomaly(logs));
+
+  if (verbose) {
+    console.error(`[TimeAnomalyDetector] 时间维度检测完成: 发现 ${results.length} 个异常`);
+  }
 
   return results;
 }

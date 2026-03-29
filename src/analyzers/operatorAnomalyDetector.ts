@@ -320,12 +320,14 @@ function detectBatchModification(
  * @param logs 审计日志数组
  * @param maxDailyModifications 单个操作者最大日修改次数阈值
  * @param ghostWriteThreshold 代写风险阈值
+ * @param verbose 是否输出详细日志
  * @returns 异常结果数组
  */
 export function analyzeOperatorAnomalies(
   logs: AuditLog[],
   maxDailyModifications: number = DEFAULT_MAX_DAILY_MODIFICATIONS,
-  ghostWriteThreshold: number = DEFAULT_GHOST_WRITE_THRESHOLD
+  ghostWriteThreshold: number = DEFAULT_GHOST_WRITE_THRESHOLD,
+  verbose: boolean = false
 ): AnomalyResult[] {
   const results: AnomalyResult[] = [];
 
@@ -333,20 +335,49 @@ export function analyzeOperatorAnomalies(
     return results;
   }
 
+  if (verbose) {
+    console.error('[OperatorAnomalyDetector] 开始操作者维度异常检测...');
+    console.error(`[OperatorAnomalyDetector] 最大日修改次数阈值: ${maxDailyModifications}`);
+    console.error(`[OperatorAnomalyDetector] 代写风险阈值: ${ghostWriteThreshold}`);
+  }
+
   // 统计操作者数据
+  if (verbose) {
+    console.error('[OperatorAnomalyDetector] 统计操作者修改数据...');
+  }
   const statsMap = computeOperatorStats(logs);
 
+  if (verbose) {
+    console.error(`[OperatorAnomalyDetector] 共发现 ${statsMap.size} 个操作者`);
+  }
+
   // 1. 修改频率异常
+  if (verbose) {
+    console.error('[OperatorAnomalyDetector] 检测修改频率异常...');
+  }
   results.push(...detectHighFrequencyOperators(logs, statsMap, maxDailyModifications));
 
   // 2. 代写风险
+  if (verbose) {
+    console.error('[OperatorAnomalyDetector] 检测代写风险...');
+  }
   results.push(...detectGhostWriteRisk(logs, statsMap, ghostWriteThreshold));
 
   // 3. 科室关联异常
+  if (verbose) {
+    console.error('[OperatorAnomalyDetector] 检测科室关联异常...');
+  }
   results.push(...detectDeptMismatch(logs, statsMap));
 
   // 4. 批量修改异常
+  if (verbose) {
+    console.error('[OperatorAnomalyDetector] 检测批量修改异常...');
+  }
   results.push(...detectBatchModification(logs));
+
+  if (verbose) {
+    console.error(`[OperatorAnomalyDetector] 操作者维度检测完成: 发现 ${results.length} 个异常`);
+  }
 
   return results;
 }

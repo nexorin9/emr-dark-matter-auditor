@@ -172,7 +172,8 @@ export function analyzeAuditLogs(
   const timeAnomalies = analyzeTimeAnomalies(
     logs,
     fullConfig.off_hours_start,
-    fullConfig.off_hours_end
+    fullConfig.off_hours_end,
+    fullConfig.verbose
   );
 
   // 2. 操作者维度异常检测
@@ -182,20 +183,21 @@ export function analyzeAuditLogs(
   const operatorAnomalies = analyzeOperatorAnomalies(
     logs,
     fullConfig.max_daily_modifications,
-    fullConfig.ghost_write_threshold
+    fullConfig.ghost_write_threshold,
+    fullConfig.verbose
   );
 
   // 3. 字段维度异常检测
   if (fullConfig.verbose) {
     console.error('[AnalysisEngine] 执行字段维度异常检测...');
   }
-  const fieldAnomalies = analyzeFieldAnomalies(logs);
+  const fieldAnomalies = analyzeFieldAnomalies(logs, fullConfig.verbose);
 
   // 4. 熵值分析
   if (fullConfig.verbose) {
     console.error('[AnalysisEngine] 执行熵值分析...');
   }
-  const entropyResults = analyzeEntropy(logs, fullConfig.entropy_threshold);
+  const entropyResults = analyzeEntropy(logs, fullConfig.entropy_threshold, fullConfig.verbose);
 
   // 5. 合并所有异常结果
   const allAnomalies: AnomalyResult[] = [

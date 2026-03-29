@@ -166,18 +166,31 @@ export function getEntropySummary(
  * 主分析函数：执行完整的熵值分析
  * @param logs 审计日志数组
  * @param threshold 熵值异常阈值（默认5.0）
+ * @param verbose 是否输出详细日志
  * @returns 熵值分析结果数组
  */
 export function analyzeEntropy(
   logs: AuditLog[],
-  threshold: number = 5.0
+  threshold: number = 5.0,
+  verbose: boolean = false
 ): EntropyResult[] {
   if (logs.length === 0) {
     return [];
   }
 
+  if (verbose) {
+    console.error('[EntropyAnalyzer] 开始熵值分析...');
+    console.error(`[EntropyAnalyzer] 熵值异常阈值: ${threshold}`);
+  }
+
   // 返回高熵值异常
-  return detectHighEntropyAnomalies(logs, threshold);
+  const results = detectHighEntropyAnomalies(logs, threshold);
+
+  if (verbose) {
+    console.error(`[EntropyAnalyzer] 熵值分析完成: 发现 ${results.length} 个高熵值异常`);
+  }
+
+  return results;
 }
 
 export default analyzeEntropy;

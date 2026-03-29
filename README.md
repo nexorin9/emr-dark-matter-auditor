@@ -32,6 +32,13 @@ CSV 文件，包含以下字段：
 npm install
 ```
 
+## 系统要求
+
+- **Node.js**: >= 18.0.0
+- **操作系统**: Windows、Linux、macOS 均支持
+- **内存**: 建议 4GB 以上
+- **磁盘空间**: 200MB（不含分析数据）
+
 ## 使用方法
 
 ### 基本用法
@@ -140,6 +147,86 @@ emr-dark-matter-auditor/
 - 医务科：敏感操作监控
 - 质控办：修改模式分析
 - 等级评审准备：审计日志合规性自查
+
+## 常见问题
+
+### Q1: 输入 CSV 文件有哪些要求？
+
+**答**：CSV 文件需包含以下必填字段：
+- `timestamp`：修改时间，格式为 `YYYY-MM-DD HH:mm:ss`
+- `operator_id`：操作者唯一标识
+- `record_id`：病历记录唯一标识
+- `field_name`：被修改的字段名称
+- `action_type`：操作类型，支持 `create`、`update`、`delete`
+- `before_value`：修改前的值
+- `after_value`：修改后的值
+- `record_dept`：病历所属科室
+
+**注意**：
+- 第一行应为表头（字段名）
+- 文件编码建议使用 UTF-8
+- 日期时间格式必须严格遵守，否则会被跳过
+
+### Q2: 如何调整异常检测的敏感度？
+
+**答**：使用 `--threshold` 参数，范围为 0-1：
+- `0.3`：高敏感度，检测更多异常（可能误报率高）
+- `0.5`（默认）：平衡模式
+- `0.7`：低敏感度，只报告高置信度异常
+
+```bash
+npm run analyze -- --input ./data/audit-log.csv --threshold 0.3
+```
+
+### Q3: HTML 报告无法打开或显示空白怎么办？
+
+**答**：
+1. 确保使用现代浏览器（Chrome、Firefox、Edge、Safari 最新版本）
+2. 报告基于 ECharts 5，需要网络连接加载 CDN 资源
+3. 如需离线使用，可使用 `--json` 参数输出 JSON 结果
+
+### Q4: 分析速度慢如何优化？
+
+**答**：
+1. 建议单次分析数据量不超过 10 万条记录
+2. 使用 `--threshold` 提高阈值可减少计算量
+3. 关闭 `--verbose` 模式可提升性能
+
+### Q5: 敏感字段有哪些？如何自定义？
+
+**答**：默认敏感字段包括：
+- 诊断相关：`diagnosis`、`main_diagnosis`、`secondary_diagnosis`
+- 手术相关：`surgery`、`operation_name`、`operation_date`
+- 死亡相关：`death_date`、`death_reason`
+- 过敏史：`allergy`、`allergy_history`
+
+**自定义方法**：修改 `src/analyzers/fieldAnomalyDetector.ts` 中的 `SENSITIVE_FIELDS` 数组。
+
+### Q6: 如何解读综合异常分数 (overallScore)？
+
+**答**：
+- `0.0 - 0.3`：低风险，修改行为正常
+- `0.3 - 0.5`：中低风险，建议关注
+- `0.5 - 0.7`：中等风险，建议核查
+- `0.7 - 1.0`：高风险，需要重点关注
+
+### Q7: 代写风险 (代写风险分数) 是什么？
+
+**答**：代写风险指操作者修改他人病历的比例。计算方式：
+- 统计每个操作者修改"他人"病历的次数
+- 除以该操作者总修改次数
+- 比例过高说明可能存在代写行为
+
+### Q8: 支持批量分析多个文件吗？
+
+**答**：当前版本不支持批量分析多个文件。可使用以下方式绕过：
+```bash
+# Linux/Mac
+for f in ./data/*.csv; do npm run analyze -- --input "$f" --output "./output/$(basename "$f")"; done
+
+# Windows PowerShell
+Get-ChildItem ./data/*.csv | ForEach-Object { npm run analyze -- --input $_.FullName --output "./output/$($_.BaseName)" }
+```
 
 ---
 

@@ -349,10 +349,12 @@ function detectFieldValueChangeAnomaly(
 /**
  * 主分析函数：检测字段维度异常
  * @param logs 审计日志数组
+ * @param verbose 是否输出详细日志
  * @returns 异常结果数组
  */
 export function analyzeFieldAnomalies(
-  logs: AuditLog[]
+  logs: AuditLog[],
+  verbose: boolean = false
 ): AnomalyResult[] {
   const results: AnomalyResult[] = [];
 
@@ -360,17 +362,37 @@ export function analyzeFieldAnomalies(
     return results;
   }
 
+  if (verbose) {
+    console.error('[FieldAnomalyDetector] 开始字段维度异常检测...');
+  }
+
   // 1. 敏感字段修改频率异常
+  if (verbose) {
+    console.error('[FieldAnomalyDetector] 检测敏感字段修改频率异常...');
+  }
   results.push(...detectSensitiveFieldFrequencyAnomaly(logs));
 
   // 2. 关联字段同步修改率异常
+  if (verbose) {
+    console.error('[FieldAnomalyDetector] 检测关联字段同步修改率异常...');
+  }
   results.push(...detectAssociatedFieldSyncAnomaly(logs));
 
   // 3. 字段快速连续修改异常
+  if (verbose) {
+    console.error('[FieldAnomalyDetector] 检测字段快速连续修改异常...');
+  }
   results.push(...detectFieldRepeatedModificationAnomaly(logs));
 
   // 4. 字段值剧烈变化异常
+  if (verbose) {
+    console.error('[FieldAnomalyDetector] 检测字段值剧烈变化异常...');
+  }
   results.push(...detectFieldValueChangeAnomaly(logs));
+
+  if (verbose) {
+    console.error(`[FieldAnomalyDetector] 字段维度检测完成: 发现 ${results.length} 个异常`);
+  }
 
   return results;
 }

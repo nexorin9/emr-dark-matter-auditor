@@ -12,6 +12,9 @@ import type { CLIArgs } from './types/audit.js';
 /**
  * 显示帮助信息
  */
+const PACKAGE_VERSION = '1.0.0';
+const MIN_NODE_VERSION = 18;
+
 function showHelp(): void {
   const help = `
 病历暗物质审计器 EMR Dark Matter Auditor v1.0.0
@@ -41,7 +44,26 @@ function showHelp(): void {
  * 显示版本信息
  */
 function showVersion(): void {
-  console.log('emr-dark-matter-auditor v1.0.0');
+  console.log(`emr-dark-matter-auditor v${PACKAGE_VERSION}`);
+}
+
+/**
+ * 检查 Node.js 版本是否符合要求
+ */
+function checkNodeVersion(): void {
+  const nodeVersion = process.version;
+  const majorVersion = parseInt(nodeVersion.slice(1).split('.')[0], 10);
+
+  if (majorVersion < MIN_NODE_VERSION) {
+    console.error(`错误: Node.js 版本过低`);
+    console.error(`当前版本: ${nodeVersion}`);
+    console.error(`最低要求: v${MIN_NODE_VERSION}.0.0`);
+    console.error(`请升级 Node.js 后再运行`);
+    process.exit(1);
+  }
+
+  // 可选：输出版本提示（只在 verbose 模式）
+  // console.error(`[CLI] Node.js 版本检查通过: ${nodeVersion}`);
 }
 
 /**
@@ -122,6 +144,9 @@ async function ensureOutputDir(outputPath: string): Promise<void> {
  */
 async function main(): Promise<void> {
   const args = parseArgs();
+
+  // 检查 Node.js 版本
+  checkNodeVersion();
 
   // 处理 --help
   if (args.help) {
